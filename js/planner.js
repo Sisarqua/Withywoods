@@ -1,0 +1,18 @@
+// The family planner: a column each for up to seven people, a row for every day. It stays on this phone, and never goes in a parcel.
+const HUES = ['#a8432f', '#c98a2e', '#6f8246', '#4d7690', '#8a5b80', '#b8606f', '#80593f'], DAY = 864e5, iso = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`, plus = (d, n) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + n);
+export function makePlanner({ $, state, save }) {
+  const P = state.planner; let week = 0; const names = i => P.names[i] || '';
+  P.names = Array.from({ length: 7 }, (_, i) => typeof P.names[i] === 'string' ? P.names[i].slice(0, 14) : ''); P.days = P.days.filter(e => e && /^\d{4}-\d\d-\d\d$/.test(e.d) && Number.isInteger(e.p) && e.p >= 0 && e.p < 7 && typeof e.t === 'string' && Date.now() - new Date(e.d) < 400 * DAY);
+  const find = (d, p) => P.days.find(e => e.d === d && e.p === p), write = (d, p, t) => { const e = find(d, p); t = t.slice(0, 90); if (!t.trim()) { if (e) P.days.splice(P.days.indexOf(e), 1); } else if (e) e.t = t; else P.days.push({ d, p, t }); save(); };
+  const today = () => { const d = iso(new Date()); return P.days.filter(e => e.d === d).sort((a, b) => a.p - b.p).map(e => `${names(e.p) ? names(e.p) + ': ' : ''}${e.t.trim().replace(/\s*\n\s*/g, ', ')}`); };
+  const line = () => { const l = today(); $('pl-today').textContent = l.length ? `Today. ${l.join('. ')}.` : 'Nothing on today. Suspicious.'; };
+  const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; return e; }, fit = a => { a.style.height = '0'; a.style.height = Math.max(46, a.scrollHeight) + 'px'; };
+  const paint = () => {
+    const now = new Date(), mon = plus(now, -((now.getDay() + 6) % 7) + week * 7), box = $('pl-grid'), list = [el('span', 'pl-corner')], short = d => d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }); $('pl-week').textContent = week === 0 ? 'This week' : `${short(mon)} to ${short(plus(mon, 6))}`; $('pl-now').hidden = week === 0; line();
+    HUES.forEach((c, i) => { const n = el('input', 'pl-name'); n.value = P.names[i]; n.maxLength = 14; n.placeholder = 'Name'; n.autocomplete = 'off'; n.setAttribute('aria-label', `Name for column ${i + 1}`); n.style.background = c; n.oninput = () => { P.names[i] = n.value.trim(); save(); line(); }; list.push(n); });
+    for (let r = 0; r < 7; r++) { const d = plus(mon, r), k = iso(d), h = el('b', 'pl-day' + (k === iso(now) ? ' pl-is' : ''), d.toLocaleDateString('en-GB', { weekday: 'short' })); h.append(el('small', '', String(d.getDate()))); list.push(h); HUES.forEach((c, i) => { const a = el('textarea', 'pl-cell' + (k === iso(now) ? ' pl-is' : '')); a.rows = 1; a.maxLength = 90; a.value = find(k, i)?.t || ''; a.style.setProperty('--c', c); a.setAttribute('aria-label', `${names(i) || `Column ${i + 1}`}, ${d.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' })}`); a.oninput = () => { write(k, i, a.value); fit(a); line(); }; list.push(a); }); }
+    const [x, y] = [box.scrollLeft, box.scrollTop]; box.replaceChildren(...list); requestAnimationFrame(() => { box.querySelectorAll('textarea').forEach(a => a.value && fit(a)); if (x || y) box.scrollTo(x, y); else { const t = box.querySelector('b.pl-is'); if (t) box.scrollTop = t.offsetTop - 60; } });
+  };
+  const by = n => { week = n; $('pl-grid').scrollTo(0, 0); paint(); }; $('pl-back').onclick = () => by(week - 1); $('pl-on').onclick = () => by(week + 1); $('pl-now').onclick = () => by(0);
+  return { paint: () => { week = 0; paint(); }, today };
+}

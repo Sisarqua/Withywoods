@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<title>Withywoods Greenhouse</title>
+<meta name="claude:search" content="A walkable 3D glasshouse in misty woods: a black iron and copper dome with wisteria overhead, two big comfy chairs, a smoking table, blankets and an old radio with a dial to tune. Change the rain, snow, season and time of day, sit down and listen. Dark, lamplit and cosy. A virtual greenhouse, relaxation space or rain ambience page.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#141a17">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" href="./icons/icon-192.png">
+<script type="importmap">{"imports":{"three":"./lib/three.module.min.js"}}</script>
+<style>
+@font-face{font-family:Metamorphous;src:url(./fonts/metamorphous.woff2) format("woff2");font-display:swap}
+@font-face{font-family:Cabin;src:url(./fonts/cabin.woff2) format("woff2");font-weight:400 700;font-display:swap}
+:root{color-scheme:dark;--bg:#141a17;--panel:rgba(20,26,23,.95);--ink:#f3ead9;--soft:#c2b9a4;--line:#4c4a3c;--copper:#e39a63;--deep:#3a2a1d;--b:env(safe-area-inset-bottom,0px);--t:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--ink);font:17px/1.42 Cabin,system-ui,sans-serif;overscroll-behavior:none}
+canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none;outline:none}
+button,input,select,textarea{font:inherit;color:inherit}
+button{min-height:46px;padding:8px 16px;border:1px solid var(--line);border-radius:6px;background:var(--panel);cursor:pointer;touch-action:manipulation}
+button:hover{border-color:var(--copper)}
+:focus-visible{outline:3px solid var(--copper);outline-offset:2px}
+[hidden]{display:none!important}
+h1,h2{font-family:Metamorphous,Georgia,serif;font-weight:400;line-height:1.08;margin:0;text-wrap:balance}
+#veil{position:fixed;inset:0;background:#0b0e0c;pointer-events:none;opacity:0;transition:opacity .35s}
+#start{position:fixed;inset:0;display:flex;flex-direction:column;justify-content:flex-end;padding:24px 22px calc(26px + var(--b));background:linear-gradient(to top,rgba(14,17,15,.95) 0,rgba(14,17,15,.78) 26%,rgba(14,17,15,0) 58%);pointer-events:none}
+#start>div{width:min(560px,100%);margin:0 auto;pointer-events:auto}
+#start h1{font-size:clamp(36px,10.4vw,60px)}
+#start p{margin:10px 0 0;max-width:44ch}
+#start .go{display:flex;flex-wrap:wrap;gap:10px;margin:18px 0 12px}
+#start .go button{flex:1 1 150px;min-height:54px;font-size:18px}
+#start .go button:first-child{background:var(--copper);color:#1c120a;border-color:var(--copper);font-weight:700}
+#start .go button:disabled{opacity:.7}
+.dim,small{color:var(--soft);font-size:15px}
+#top{position:fixed;right:12px;top:calc(12px + var(--t))}
+#acts{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(152px + var(--b));display:flex;flex-flow:row wrap;justify-content:center;gap:8px;width:max-content;max-width:94vw}
+.mugged #acts{left:auto;right:12px;transform:none;flex-flow:column;align-items:flex-end;max-width:56vw}
+#acts button{background:rgba(20,26,23,.85);border-color:#8a6242}
+#stick{position:fixed;left:18px;bottom:calc(20px + var(--b));width:112px;height:112px;border-radius:50%;border:1px solid rgba(243,234,217,.32);background:rgba(20,26,23,.34);touch-action:none}
+#stick i{position:absolute;left:34px;top:34px;width:42px;height:42px;border-radius:50%;background:rgba(243,226,200,.42)}
+#low{position:fixed;right:12px;bottom:calc(20px + var(--b));display:flex;flex-direction:column;gap:8px;align-items:flex-end}
+#cap{pointer-events:none;position:fixed;left:50%;transform:translateX(-50%);top:calc(70px + var(--t));background:rgba(12,14,13,.84);padding:8px 14px;border-radius:6px;width:max-content;max-width:84vw;text-align:center}
+#sheet{position:fixed;left:0;right:0;bottom:0;max-height:min(66vh,620px);display:flex;flex-direction:column;background:var(--panel);border-top:2px solid var(--copper);padding-bottom:var(--b)}
+#tabs{display:flex;gap:2px;padding:8px 8px 0;flex:none}
+#tabs button{flex:1 1 auto;padding:8px 6px;border-color:transparent;background:none;min-width:0}
+#tabs button[aria-selected=true]{background:var(--deep);border-color:#8a6242}
+#body{overflow-y:auto;padding:14px 16px 22px;overscroll-behavior:contain}
+#body h2{font-size:21px;margin:22px 0 10px}#body section>h2:first-child{margin-top:2px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(148px,1fr));gap:8px}
+.grid button{text-align:left;line-height:1.22;background:rgba(255,240,215,.045)}
+.grid small{display:block}
+.strip{display:flex;overflow-x:auto;margin:0 -16px;padding:0 16px 6px;scroll-snap-type:x proximity}.strip button{flex:0 0 auto;max-width:168px;scroll-snap-align:center}
+#shoal label{display:grid;grid-template-columns:26px 1fr 1.25fr;gap:10px;align-items:center;margin:0 0 10px}.named{display:grid;grid-template-columns:auto 1fr;gap:14px;align-items:center;margin:0 0 14px}#shoal i{width:26px;height:14px;border-radius:60% 40% 40% 60%/50%}#cat-name,#shoal input,.mark input,.named input{min-width:0;min-height:44px;padding:0 12px;font:inherit;font-size:16px;color:inherit;background:#0004;border:1px solid #b98b5e66;border-radius:8px}
+#bed-text p{margin:0 0 6px}#bed-bar{width:100%;height:8px;margin:6px 0 14px;accent-color:#9aae5a}#bed-bar[hidden]{display:none}
+.wide{width:100%;margin-top:14px}#p-tie,#p-take,#p-share{background:var(--deep);border-color:var(--copper)}.three{grid-template-columns:repeat(3,1fr)}.three button{padding:8px 6px;text-align:center;font-size:15px}.three button[aria-pressed=true]{background:var(--deep);border-color:var(--copper)}.words{word-break:normal}#p-wrap .named{margin:12px 0}.letter{font-family:Metamorphous,Georgia,serif;white-space:pre-wrap;overflow-wrap:anywhere;border-left:2px solid var(--copper);padding:4px 0 4px 14px;margin:0 0 16px}.letter small{display:block;margin-top:4px;font-family:Cabin,sans-serif}#o-list p{margin:0 0 12px}
+#p-bar{position:sticky;bottom:-22px;margin:14px -16px -22px;padding:10px 16px 14px;background:#141a17;border-top:1px solid var(--line)}#p-bar p{margin:0 0 8px}#p-bar .line{margin:0;flex-wrap:nowrap}#p-bar button{flex:1;padding:8px}#p-gifts h2{grid-column:1/-1;margin:12px 0 0}.mark{display:grid;grid-template-columns:1fr 84px;gap:12px;align-items:center;margin:10px 0}.mark input{min-width:0}
+#pl-nav{justify-content:space-between;align-items:center;margin:8px 0}#pl-grid{display:grid;grid-template-columns:46px repeat(7,112px);gap:3px;max-height:min(42vh,400px);overflow:auto;margin:0 -16px;padding:0 16px 4px 0;overscroll-behavior:contain;align-items:stretch}#pl-grid>*{border:0;border-radius:4px;margin:0;min-width:0}.pl-corner,.pl-day{position:sticky;left:0;z-index:2;background:#1d2420;padding:8px 2px 8px 8px;font-size:15px;line-height:1.15}.pl-corner{top:0;z-index:4}.pl-day small{display:block}.pl-name{position:sticky;top:0;z-index:3;width:100%;height:44px;padding:0 8px;color:#fff;font-weight:700;font-size:16px}.pl-name::placeholder{color:#ffffffc0;font-weight:400}#pl-grid .pl-cell{min-height:46px;height:46px;padding:7px 8px;font-size:15px;line-height:1.25;resize:none;word-break:normal;overflow-wrap:anywhere;overflow:hidden;background:color-mix(in srgb,var(--c) 17%,#191f1b)}#pl-grid .pl-cell.pl-is{background:color-mix(in srgb,var(--c) 40%,#191f1b)}.pl-day.pl-is{background:var(--copper);color:#1c120a}.pl-day.pl-is small{color:inherit}
+.crafting #acts,.crafting #low,.crafting #top,.crafting #stick{display:none}
+#lesson{position:fixed;inset:0;pointer-events:none}#lesson>*{pointer-events:auto}
+#l-top{position:absolute;left:10px;right:10px;top:calc(10px + var(--t));display:flex;gap:6px;justify-content:space-between}#l-top button{padding:6px 8px;font-size:14px;white-space:nowrap}
+#l-made{background:var(--deep)!important}#lesson:has(#l-made:not([hidden])) #l-card{display:none}#l-card,#l-made,#l-list{position:absolute;left:0;right:0;bottom:0;background:var(--panel);border-top:2px solid var(--copper);padding:12px 16px calc(12px + var(--b))}
+#l-list{top:calc(66px + var(--t));overflow:auto;border:0;align-content:start}#l-head{display:flex;justify-content:space-between;align-items:baseline;gap:12px}#l-head h2,#l-made h2{font-size:21px;margin:0}
+#l-text{margin:8px 0;font-size:18px;line-height:1.38;min-height:4.2em}#l-count{margin:0 0 6px;color:#ffc65a;font-weight:600}#l-card .line button{flex:1;padding-left:4px;padding-right:4px;white-space:nowrap}#l-next{background:var(--deep);border-color:var(--copper)}
+#lesson [aria-pressed=true]{background:var(--deep);border-color:var(--copper)}
+.three{grid-template-columns:repeat(3,1fr)}#l-cols{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}.dot{width:44px;height:44px;min-height:44px;padding:0;border-radius:50%}.dot[aria-pressed=true]{outline:3px solid #ffc65a;outline-offset:2px}
+@media(min-width:760px){#l-card,#l-made{left:auto;right:20px;bottom:20px;width:400px;border:1px solid #8a6242}}
+.swatch{display:block;height:30px;border-radius:4px;margin:2px 0 8px}
+.grid button[aria-pressed=true]{background:var(--deep);border-color:var(--copper)}
+label.row{display:flex;align-items:center;justify-content:space-between;gap:14px;min-height:50px;border-bottom:1px solid rgba(150,130,100,.24)}
+label.row input[type=range]{width:46%;accent-color:var(--copper);height:34px}label.row input[type=checkbox]{width:26px;height:26px;accent-color:var(--copper);flex:none}
+select{min-height:44px;background:#26251e;border:1px solid var(--line);border-radius:6px;padding:4px 8px;font-size:16px;max-width:60%}
+textarea{width:100%;min-height:84px;background:#26251e;border:1px solid var(--line);border-radius:6px;padding:10px;font-size:16px;resize:vertical;word-break:break-all}
+.line{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+/* The radio's face */
+#set{background:#5b3620;border:1px solid #2a170c;border-radius:14px;padding:14px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px 16px;align-items:center;box-shadow:inset 0 2px 0 rgba(255,210,160,.22),inset 0 -12px 28px rgba(20,8,0,.5)}
+#scale{grid-column:1/-1;position:relative;height:84px;border-radius:7px;border:3px solid #c9a25a;background:#3b2a19;color:#c9a57a;overflow:hidden;touch-action:none;cursor:ew-resize}
+.playing #scale{background:linear-gradient(#ffd793,#e99a40);color:#43200a}
+#scale span{position:absolute;top:13px;transform:translateX(-50%);font-size:13px;line-height:1.05;text-align:center;font-weight:600;width:54px}
+#scale span:nth-of-type(even){top:46px}
+#scale::before{content:"";position:absolute;inset:38px 3% auto;height:7px;background:repeating-linear-gradient(90deg,currentColor 0 1.5px,transparent 1.5px 2.5%)}
+#scale i{position:absolute;top:0;bottom:0;width:3px;margin-left:-1.5px;background:#9c1c0c}
+#on-air{min-height:48px}#on-air b{display:block;font-size:19px}
+#knob{width:92px;height:92px;min-height:0;padding:0;border-radius:50%;border:2px solid #7d5d28;background:conic-gradient(from 20deg,#e9cf94,#a8803e,#f1dcab,#94702f,#dcbd7c,#a07a38,#e9cf94);touch-action:none;position:relative;cursor:grab;box-shadow:0 5px 12px rgba(0,0,0,.5)}
+#knob::after{content:"";position:absolute;left:50%;top:8px;width:5px;height:20px;margin-left:-2.5px;border-radius:3px;background:#3a2208}
+.resting #stick{display:none}
+.resting #acts{left:16px;transform:none;bottom:calc(20px + var(--b));flex-flow:column;align-items:flex-start;max-width:54vw}
+#acts,#low,#top{transition:opacity .8s}
+.resting.quiet #acts,.resting.quiet #low,.resting.quiet #top{opacity:.26}
+.dabble.quiet #acts{pointer-events:none}
+.folded #body{max-height:74px;overflow:hidden;opacity:.55}.folded #body::before{content:'Tap for the rest';position:sticky;top:0;display:block;z-index:1;margin:-4px 0 0;padding:6px 0 8px;background:var(--panel);text-align:center;font-size:15px}
+.resting #acts:focus-within,.resting #low:focus-within,.resting #top:focus-within{opacity:1}
+.sheeted #acts,.sheeted #stick{display:none}
+@media(min-width:760px){#sheet{left:auto;right:14px;bottom:14px;width:430px;border:1px solid #8a6242}#acts{bottom:calc(46px + var(--b))}.sheeted #acts{display:flex}}
+@media(min-width:760px) and (pointer:fine){#stick{display:none}}
+@media(max-height:480px){#acts{bottom:24px}#start h1{font-size:34px}#stick{bottom:12px}#sheet{max-height:88vh}}
+@media(prefers-reduced-motion:reduce){#veil,#acts,#low,#top{transition:none}}
+</style>
+</head>
+<body>
+<canvas id="view" tabindex="0" aria-label="3D view of the greenhouse. Arrow keys or W, A, S and D to move, Q and E to turn, Enter to use what is nearest. Every place and object is also in the Places menu."></canvas>
+<div id="acts" hidden></div>
+<div id="cap" role="status" hidden></div>
+<div id="stick" hidden aria-hidden="true"><i></i></div>
+<div id="top" hidden><button id="mute" aria-pressed="false">Sound off</button></div>
+<div id="low" hidden><button id="tune">Radio</button><button id="open" aria-expanded="false" aria-controls="sheet">Weather and more</button></div>
+<div id="sheet" role="dialog" aria-label="Weather, radio, places and settings" hidden>
+  <div id="tabs" role="tablist"><button role="tab" id="t-weather">Outside</button><button role="tab" id="t-radio">Radio</button><button role="tab" id="t-places">Places</button><button role="tab" id="t-comfort">Settings</button><button id="shut">Close</button></div>
+  <div id="body">
+    <section data-tab="weather"><h2>Weather</h2><div class="grid" id="states"></div><h2>How the rain sounds</h2><div class="grid" id="rains"></div><h2>Season</h2><div class="grid" id="seasons"></div><h2>Light</h2><div class="grid" id="lights"></div></section>
+    <section data-tab="radio" hidden>
+      <div id="set"><div id="scale"></div><div id="on-air" role="status"></div><button id="knob" role="slider" aria-label="Tuning dial" aria-valuemin="0" aria-valuemax="100"></button></div>
+      <div class="line"><button id="power" aria-pressed="false">Turn it on</button></div>
+      <label class="row">Radio volume <input type="range" id="v-radio" min="0" max="1" step="0.05"></label>
+      <h2>Or go straight to</h2><div class="grid" id="stations"></div>
+    </section>
+    <section data-tab="places" hidden><h2>Go to</h2><div class="grid" id="places"></div><h2>Things to use</h2><div class="grid" id="objects"></div></section>
+    <section data-tab="mugs" hidden><h2>Which mug?</h2><div class="grid strip" id="mugs"></div><h2>And a drink. Tap one and it pours.</h2><div class="grid strip" id="drinks"></div></section>
+    <section data-tab="biscuits" hidden><h2 id="jars-h" hidden>In the jar on the counter</h2><div class="grid" id="jars"></div><h2>In the tins</h2><div class="grid" id="tins"></div></section>
+    <section data-tab="cat" hidden><h2>The cat</h2><label class="named"><span>Name</span><input id="cat-name" maxlength="16" autocomplete="off" spellcheck="false" placeholder="No name yet"></label><h2>Markings</h2><div class="grid" id="coats"></div><h2>Eyes</h2><div class="grid" id="cat-eyes"></div></section>
+    <section data-tab="fish" hidden><h2>The fish</h2><p>They will not come when called. Name them anyway.</p><div id="shoal"><label><i style="background:linear-gradient(90deg,#fff3e4 45%,#f0532c 55%)"></i><span>Coral and white</span><input maxlength="16" autocomplete="off" spellcheck="false" placeholder="No name yet"></label><label><i style="background:#f5a623"></i><span>Gold</span><input maxlength="16" autocomplete="off" spellcheck="false" placeholder="No name yet"></label><label><i style="background:linear-gradient(90deg,#fff3e4,#f2848c)"></i><span>Blush pink</span><input maxlength="16" autocomplete="off" spellcheck="false" placeholder="No name yet"></label><label><i style="background:linear-gradient(90deg,#8fb4ee,#4467b8 70%,#ee8a52)"></i><span>Blue</span><input maxlength="16" autocomplete="off" spellcheck="false" placeholder="No name yet"></label></div><div class="grid" id="spout"></div></section>
+    <section data-tab="post" hidden>
+      <div class="grid three"><button id="p-to-wrap">Presents</button><button id="p-to-in">I’ve been sent one</button><button id="p-to-kept">Kept things</button></div>
+      <div id="p-wrap"><h2>Pick up to three, to send or to keep</h2><div class="grid" id="p-gifts"></div>
+        <div id="p-mug" hidden><h2>Which mug?</h2><div class="grid strip" id="p-colours"></div><label class="named"><span>A word on it</span><input id="p-word" maxlength="12" autocomplete="off" placeholder="Or leave it plain"></label></div>
+        <div id="p-which"></div><label id="p-book" class="named" hidden><span>Its title</span><input id="p-title" maxlength="32" autocomplete="off" placeholder="The book you never wrote"></label>
+        <div id="p-jar" hidden><h2>Which biscuits?</h2><div class="grid strip" id="p-bis"></div></div>
+        <h2>A note</h2><textarea id="p-note" class="words" aria-label="Note" maxlength="300" placeholder="Say something, or don’t"></textarea><label class="named"><span>From</span><input id="p-from" maxlength="20" autocomplete="off" placeholder="Your name"></label>
+        <label class="row"><span>Haunt them politely<small>a warm mug and a slept-under blanket, as if you’d just left</small></span><input type="checkbox" id="p-visit"></label>
+        <h2>Paper</h2><div class="grid strip" id="p-paper"></div><div id="p-bar"><p id="p-count" class="dim" role="status"></p><div class="line"><button id="p-keep" hidden>Keep it for myself</button><button id="p-tie">Wrap it to send</button></div></div></div>
+      <div id="p-send" hidden><h2>All wrapped</h2><p id="p-what"></p><p class="dim" id="p-how"></p><div class="line"><button id="p-share">Send it</button><button id="p-copy">Copy it</button><button id="p-done">Done</button></div><textarea id="p-text" aria-label="The parcel, as a message" readonly spellcheck="false"></textarea></div>
+      <div id="p-in" hidden><h2>I’ve been sent one</h2><textarea id="p-code" aria-label="Paste the parcel here" placeholder="Paste the whole message here" autocomplete="off" spellcheck="false"></textarea><button id="p-take" class="wide">Take it in</button></div>
+      <div id="p-kept" hidden><h2>Notes</h2><div id="p-letters"></div><h2 id="p-things-h">Presents</h2><div class="grid" id="p-things"></div><h2 id="p-sent-h">Sent</h2><div class="grid" id="p-sent"></div></div></section>
+    <section data-tab="opened" hidden><h2 id="o-title"></h2><p id="o-note" class="letter"></p><div id="o-list"></div><div class="grid" id="o-put"></div></section>
+    <section data-tab="present" hidden><h2 id="g-name"></h2><p id="g-from"></p><div class="grid" id="g-do"></div><div id="g-marks"></div><h2>Where should it live?</h2><div class="grid" id="g-spots"></div></section>
+    <section data-tab="planner" hidden><h2>Family planner</h2><p id="pl-today"></p><div class="line" id="pl-nav"><button id="pl-back" aria-label="The week before">Back</button><b id="pl-week" role="status"></b><button id="pl-on" aria-label="The week after">Next</button></div><div id="pl-grid" tabindex="0" aria-label="The week"></div><div class="line"><button id="pl-now">Back to this week</button><button id="pl-move">Move the planner</button></div><p class="dim">This stays on your phone. It never goes in a parcel.</p></section>
+    <section data-tab="bed" hidden><h2 id="bed-name"></h2><div id="bed-text"></div><progress id="bed-bar" max="1" value="0" aria-label="How grown it is"></progress><div class="grid" id="bed-do"></div></section>
+    <section data-tab="cupboard" hidden><h2>On the round chair</h2><div class="grid" id="for-round"></div><h2>On the rocker</h2><div class="grid" id="for-rocker"></div></section>
+    <section data-tab="comfort" hidden>
+      <h2>The room</h2>
+      <label class="row">Round chair <select id="chair"><option value="olive">Olive</option><option value="forest">Dark green</option></select></label>
+      <div class="grid"><button id="about-cat">The cat<small>name and markings</small></button></div>
+      <h2>Seeing</h2>
+      <label class="row">Brightness <input type="range" id="bright" min="0.6" max="2.2" step="0.05"></label>
+      <label class="row">Eye height <select id="eye"><option value="1.2">Seated</option><option value="1.6">Standing</option></select></label>
+      <label class="row">Picture <select id="quality"><option value="auto">Adjusts itself</option><option value="low">Lighter, saves battery</option><option value="high">Sharper</option></select></label>
+      <label class="row">Lightning <select id="lightning"><option value="soft">Slow glow</option><option value="full">Brighter glow</option><option value="off">Off</option></select></label>
+      <label class="row">Rocking and flickering <select id="motion"><option value="1">Moving</option><option value="0.35">Slow</option><option value="0">Still</option></select></label>
+      <h2>Hearing</h2>
+      <label class="row">Rain <input type="range" id="v-rain" min="0" max="1" step="0.05"></label>
+      <label class="row">Wind <input type="range" id="v-house" min="0" max="1" step="0.05"></label>
+      <label class="row">Thunder <input type="range" id="v-thunder" min="0" max="1" step="0.05"></label>
+      <label class="row">Thunder sounds <select id="thunder"><option value="distant">Far off</option><option value="full">Closer</option><option value="off">Off</option></select></label>
+      <label class="row">Doors, matches, blankets <input type="range" id="v-objects" min="0" max="1" step="0.05"></label>
+      <label class="row">Keep playing when I leave the page <input type="checkbox" id="stay"></label>
+      <label class="row">Same sound in both ears <input type="checkbox" id="mono"></label>
+      <label class="row">Sound captions <input type="checkbox" id="captions"></label>
+      <p class="dim">The rain and most of the radio are real recordings, given to everyone by EricsSoundschmiede, Sassaby, venaportae, jmbphilmes, SamsterBirdies, BonnyOrbit, be-steele, Borgory and allh on Freesound. So are the kitchen and garden sounds, by many more people there; the full list is kept with the greenhouse's files.</p>
+      <h2>Backup</h2>
+      <p class="dim" id="kept">Everything is saved on this phone only. Clearing the browser's data would wipe it, so copy a backup somewhere safe now and then.</p>
+      <div class="line"><button id="backup">Copy a backup</button><button id="restore">Restore from a backup</button></div>
+      <div id="paste" hidden><textarea id="code" aria-label="Backup text" placeholder="Paste your backup here" autocomplete="off" spellcheck="false"></textarea><div class="line"><button id="load">Load this backup</button></div></div>
+    </section>
+  </div>
+</div>
+<div id="lesson" role="dialog" aria-label="Crochet lessons" hidden>
+  <div id="l-top"><button id="l-menu">Lessons</button><button id="l-left" aria-pressed="false">Left-handed</button><button id="l-slow" aria-pressed="false">Slower</button><button id="l-close">Put it down</button></div>
+  <div id="l-list" class="grid" hidden></div>
+  <div id="l-card"><div id="l-head"><h2 id="l-title"></h2><span id="l-where"></span></div><p id="l-text" role="status"></p><p id="l-count"></p><div class="line"><button id="l-back">Back</button><button id="l-again">Again</button><button id="l-next">Next</button></div></div>
+  <div id="l-made" hidden><h2>I made one</h2><p id="l-tally"></p><div class="grid three" id="l-rings"></div><div id="l-cols"></div><div class="line"><button id="l-add">Add it to my blanket</button><button id="l-done">Close</button></div></div>
+</div>
+<div id="veil"></div>
+<div id="start"><div>
+  <h1>Withywoods Greenhouse</h1>
+  <p id="how">Drag to look around. Tap the floor to walk there. Tap a chair, the ashtray, the radio or a lamp to use it.</p>
+  <div class="go"><button id="loud" disabled>Lighting the lamps</button><button id="quiet" disabled>Come in quietly</button></div>
+</div></div>
+<script type="module" src="./js/main.js"></script>
+</body>
+</html>
